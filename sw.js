@@ -1,5 +1,5 @@
 // Offline cache aplikácie. Pri zmene súborov zvýš VERSION.
-const VERSION = 'fst7-v1.0.0';
+const VERSION = 'fst7-v2.0.0';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'logic.js', 'plan.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

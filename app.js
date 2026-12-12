@@ -6,13 +6,23 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? '' : n; };
   const fmt = L.fmt;
+  const lab = id => (L.day(id).short || id);
+  const full = id => { const d = L.day(id); return d.short && d.short !== d.name.split(' ')[0] ? `${d.short} – ${d.name}` : d.name; };
 
   // ---------- Úložisko ----------
   let S;
   function load() {
     try { S = JSON.parse(localStorage.getItem(KEY)) || L.newState(); } catch (e) { S = L.newState(); }
     if (!S.v) S = L.newState();
+    if (S.planVersion !== P.version) {
+      // nový plán: história ostáva, cyklus od 1
+      migrated = !!S.workouts.length || !!S.active;
+      if (S.active) { S.active = null; migratedActive = true; }
+      S.cycle = 1; S.doneInCycle = []; S.planVersion = P.version;
+      save(true);
+    }
   }
+  let migrated = false, migratedActive = false;
   let saveT;
   function save(now) {
     clearTimeout(saveT);
@@ -31,7 +41,9 @@
     : ex.kind === 'fst' ? '<span class="badge b-fst">FST-7</span>'
     : ex.kind === 'bw' ? '<span class="badge b-bw">VLASTNÁ VÁHA</span>' : '';
   const restTxt = s => s >= 120 ? `${Math.round(s / 60 * 10) / 10} min`.replace('.', ',') : `${s} s`;
-  const restRange = ex => ex.kind === 'strength' ? '2–3 min' : ex.kind === 'fst' ? '30–45 s' : restTxt(ex.rest);
+  const restRange = ex => ex.ss && ex.rest === 0 ? 'bez pauzy'
+    : ex.ss ? `${restTxt(ex.rest)} po dvojici`
+    : ex.kind === 'strength' ? '2–3 min' : ex.kind === 'fst' ? '30–45 s' : restTxt(ex.rest);
 
   function cycleLine(c = S.cycle) {
     const b = L.blockCycle(c);
@@ -63,14 +75,14 @@
     let h = '';
     if (S.active) {
       const d = L.day(S.active.day);
-      h += `<div class="card"><h2>Prebieha ${S.active.day} – ${esc(d.name)}</h2>
+      h += `<div class="card"><h2>Prebieha ${esc(full(S.active.day))}</h2>
         <div class="mute">Začiatok ${timeTxt(S.active.start)}</div>
         <button class="btn ok" data-act="tab" data-tab="workout">Pokračovať v tréningu</button></div>`;
     }
     const next = L.nextDay(S);
     const sel = pickDay || next;
     const d = L.day(sel);
-    const dots = L.ORDER.map(id => `<div class="dot ${S.doneInCycle.includes(id) ? 'done' : ''} ${id === next ? 'next' : ''}">${id} ${S.doneInCycle.includes(id) ? '✓' : ''}</div>`).join('');
+    const dots = L.ORDER.map(id => `<div class="dot ${S.doneInCycle.includes(id) ? 'done' : ''} ${id === next ? 'next' : ''}">${lab(id)} ${S.doneInCycle.includes(id) ? '✓' : ''}</div>`).join('');
     h += `<div class="card"><div class="row between"><h2>Cyklus ${S.cycle}</h2>${L.isDeload(S.cycle) ? '<span class="badge b-del">DELOAD</span>' : `<span class="mute">FST-7: ${L.fstSets(S.cycle)} sérií</span>`}</div>
       <div class="dots">${dots}</div>
       ${L.isDeload(S.cycle) ? '<div class="info">Deload: bez FST-7, polovica sérií, váha −10 %.</div>' : ''}</div>`;
@@ -79,26 +91,30 @@
       const warns = L.restWarnings(S, sel);
       const list = d.ex.map(ex => {
         const sg = L.suggest(S, ex, S.cycle);
-        if (sg.sets === 0) return `<li><span class="mute"><s>${esc(ex.name)}</s></span><span class="mute">vynechané</span></li>`;
+        if (sg.sets === 0) {
+          if (ex.alt) return '';
+          return `<li><span class="mute"><s>${esc(ex.name)}</s></span><span class="mute">deload</span></li>`;
+        }
         const w = sg.w != null ? ` · ${fmt(sg.w)} kg` : '';
-        return `<li><span>${esc(ex.name)} ${ex.kind === 'fst' ? '<span class="badge b-fst">FST-7</span>' : ''}</span><span class="mute">${sg.sets}×${sg.repsTxt}${w}</span></li>`;
+        return `<li><span>${esc(ex.name)} ${ex.kind === 'fst' ? '<span class="badge b-fst">FST-7</span>' : ''}${ex.ss ? ` <span class="badge b-ss">SS ${ex.ss}</span>` : ''}</span><span class="mute">${sg.sets}×${sg.repsTxt}${w}</span></li>`;
       }).join('');
       h += `<div class="card"><div class="mute">${sel === next ? 'Na rade' : 'Vybraný deň'}</div>
-        <h2>${sel} – ${esc(d.name)}</h2>
-        <div class="chips">${L.ORDER.map(id => `<button class="chip ${id === sel ? 'on' : ''} ${S.doneInCycle.includes(id) && id !== sel ? 'done' : ''}" data-act="pick" data-day="${id}">${id}</button>`).join('')}</div>
+        <h2>${esc(full(sel))}</h2>
+        <div class="chips">${L.ORDER.map(id => `<button class="chip ${id === sel ? 'on' : ''} ${S.doneInCycle.includes(id) && id !== sel ? 'done' : ''}" data-act="pick" data-day="${id}">${lab(id)}</button>`).join('')}</div>
         ${warns.map(w => `<div class="warn">${esc(w)}</div>`).join('')}
         ${S.doneInCycle.includes(sel) ? '<div class="warn">Tento deň už máš v tomto cykle odcvičený.</div>' : ''}
         <ul class="plain" style="margin-top:10px">${list}</ul>
-        <button class="btn" data-act="start" data-day="${sel}">Začať ${sel}</button></div>`;
+        <button class="btn" data-act="start" data-day="${sel}">Začať ${esc(lab(sel))}</button></div>`;
     }
 
     const last = S.workouts.slice().sort((a, b) => b.start - a.start).slice(0, 3);
     if (last.length) {
       h += `<div class="card"><h3>Posledné tréningy</h3><ul class="plain">${last.map(w =>
-        `<li><span>${w.day} – ${esc(L.day(w.day).name)}</span><span class="mute">${dateTxt(w.start)} · ${L.daysBetween(w.start, Date.now()) === 0 ? 'dnes' : L.daysBetween(w.start, Date.now()) + ' d'}</span></li>`).join('')}</ul></div>`;
+        `<li><span>${esc(full(w.day))}</span><span class="mute">${dateTxt(w.start)} · ${L.daysBetween(w.start, Date.now()) === 0 ? 'dnes' : L.daysBetween(w.start, Date.now()) + ' d'}</span></li>`).join('')}</ul></div>`;
     } else {
       h += `<div class="card mute">Pri prvom tréningu zadaj na silových cvikoch váhu, s ktorou dáš 8 opakovaní a 2 ti ešte ostanú v zálohe. Ďalej už aplikácia navrhne váhu sama.</div>`;
     }
+    if (migrated) h = `<div class="info" style="margin-bottom:12px">Nový plán T1 / Nohy / RR / T2 je nahraný. Cyklus začína od 1, história a návrhy váh ostali.${migratedActive ? ' Rozpracovaný tréning starého plánu bol zahodený.' : ''}</div>` + h;
     return h;
   }
 
@@ -107,7 +123,7 @@
     const w = S.active;
     if (!w) { $('#topTitle').textContent = 'Tréning'; return `<div class="card mute">Žiadny prebiehajúci tréning. Začni ho na karte Domov.</div><button class="btn" data-act="tab" data-tab="home">Domov</button>`; }
     const d = L.day(w.day);
-    $('#topTitle').textContent = `${w.day} – ${d.name}`;
+    $('#topTitle').textContent = full(w.day);
     let h = '';
     if (w.deload) h += '<div class="info" style="margin-bottom:12px">Deload: bez FST-7, polovica sérií, váha −10 %. Netlač do zlyhania.</div>';
     for (const ex of d.ex) {
@@ -122,8 +138,8 @@
         <td><input inputmode="numeric" pattern="[0-9]*" data-ex="${ex.id}" data-i="${i}" data-f="r" value="${esc(st.r)}" placeholder="${bw ? 'max' : ex.reps[0] + '–' + ex.reps[1]}"></td>
         <td><button class="chk" data-act="done" data-ex="${ex.id}" data-i="${i}" aria-label="Séria hotová">✓</button></td></tr>`).join('');
       h += `<div class="card" id="ex-${ex.id}">
-        <div class="ex-head"><div class="ex-name">${esc(ex.name)}</div>${kindBadge(ex)}</div>
-        <div class="target"><b>${e.sets.length}×${tg.repsTxt || ''}</b>${tg.w != null && tg.w !== '' ? ` · <b>${fmt(tg.w)} kg</b>` : ''} · pauza ${restRange(ex)}</div>
+        <div class="ex-head"><div class="ex-name">${esc(ex.name)}</div><div>${ex.ss ? `<span class="badge b-ss">SUPERSÉRIA ${ex.ss}</span> ` : ''}${kindBadge(ex)}</div></div>
+        <div class="target"><b>${e.sets.length}×${tg.repsTxt || ''}</b>${tg.w != null && tg.w !== '' ? ` · <b>${fmt(tg.w)} kg</b>` : ''} · ${ex.ss && ex.rest === 0 ? 'bez pauzy, hneď druhý cvik supersérie' : 'pauza ' + restRange(ex)}</div>
         ${tg.reason ? `<div class="target">${esc(tg.reason)}</div>` : ''}
         ${prev ? `<div class="target">Minule: ${esc(prev)}</div>` : ''}
         ${ex.kind === 'fst' ? '<div class="target">Počas pauzy: napi sa a 5–10 s zatínaj sval.</div>' : ''}
@@ -228,14 +244,15 @@
     if (!ws.length) return '<div class="card mute">Zatiaľ žiadne tréningy.</div>';
     return ws.map(w => {
       const d = L.day(w.day);
-      const body = d.ex.filter(ex => w.entries[ex.id]).map(ex => {
+      const ids = d.legacy ? Object.keys(w.entries) : d.ex.map(x => x.id).filter((id, i, a) => a.indexOf(id) === i && w.entries[id]);
+      const body = ids.map(id => L.exById(id) || { id, name: id }).map(ex => {
         const ds = L.doneSets(w.entries[ex.id]);
         const txt = ds.length ? ds.map(st => (Number(st.w) ? fmt(Number(st.w)) + '×' : '') + st.r).join(' · ') : '–';
         const note = w.entries[ex.id].note ? `<div class="mute">${esc(w.entries[ex.id].note)}</div>` : '';
         return `<li style="display:block"><div class="row between"><span>${esc(ex.name)}</span><span class="mute">${txt}</span></div>${note}</li>`;
       }).join('');
       return `<details class="card hist"><summary>
-          <div class="row between"><h3>${w.day} – ${esc(d.name)}</h3><span class="mute">${dateTxt(w.start)}</span></div>
+          <div class="row between"><h3>${esc(full(w.day))}</h3><span class="mute">${dateTxt(w.start)}</span></div>
           <div class="mute">Cyklus ${w.cycle}${w.deload ? ' · deload' : ''} · ${dur(w.end - w.start)} · ${Math.round(L.volume(w)).toLocaleString('sk-SK')} kg objem${w.cardio ? ' · pás ✓' : ''}</div>
         </summary><ul class="plain" style="margin-top:8px">${body}</ul>
         <button class="btn danger small" style="margin-top:10px" data-act="del-workout" data-id="${w.id}">Vymazať tréning</button></details>`;
@@ -245,20 +262,21 @@
   // ---------- Plán ----------
   function viewPlan() {
     let h = `<div class="card"><h3>Pravidlá</h3><ul class="plain">
-      <li>Poradie D1 Push → D2 Pull → D3 Nohy → D4 Horná, potom znova D1</li>
+      <li>Poradie T1 → Nohy → RR → T2, potom znova T1 (napr. Po, Ut, Št, So)</li>
+      <li>Medzi tlačnými dňami T1, RR a T2 aspoň 1 voľný deň</li>
       <li>Najviac 2 tréningy po sebe</li>
-      <li>Medzi D4 a D1 aspoň 1 voľný deň, ideálne 2</li>
-      <li>Medzi D1/D2 a D4 aspoň 48 h</li>
-      <li>Silové cviky: +2,5 kg za cyklus (hacken +5 kg). Pod 5 opak.: zopakovať, 2× po sebe → −10 %</li>
+      <li>Silové cviky (rovný bench, šikmý bench, hacken, multipress): +2,5 kg za cyklus (hacken +5 kg). Pod 5 opak.: zopakovať, 2× po sebe → −10 %</li>
       <li>Ostatné: dvojitá progresia – horná hranica vo všetkých sériách → pridaj váhu</li>
       <li>FST-7: cyklus 1 = 5 sérií, 2 = 6, od 3 = 7. Pauza 30–45 s, napiť sa a zatínať</li>
+      <li>FST-7 ruky na RR: nepárny cyklus biceps na kladke, párny extenzia nad hlavou</li>
+      <li>Supersérie na RR: bez pauzy medzi cvikmi, 90 s po dvojici</li>
       <li>8. cyklus deload: bez FST-7, polovica sérií, −10 %</li>
       <li>Po každom tréningu pás ${P.cardioMin} min</li></ul></div>`;
     for (const d of P.days) {
-      h += `<div class="card"><h3>${d.id} – ${esc(d.name)}</h3><ul class="plain">${d.ex.map(ex => {
+      h += `<div class="card"><h3>${esc(full(d.id))}</h3><ul class="plain">${d.ex.map(ex => {
         const best = L.bestE1rm(S, ex.id);
         const sets = ex.kind === 'fst' ? 7 : ex.sets;
-        return `<li style="display:block"><div class="row between"><span>${esc(ex.name)} ${ex.kind === 'strength' ? '<span class="badge b-str">SILOVÝ</span>' : ex.kind === 'fst' ? '<span class="badge b-fst">FST-7</span>' : ''}</span>
+        return `<li style="display:block"><div class="row between"><span>${esc(ex.name)} ${ex.kind === 'strength' ? '<span class="badge b-str">SILOVÝ</span>' : ex.kind === 'fst' ? '<span class="badge b-fst">FST-7</span>' : ''}${ex.alt ? ` <span class="badge b-bw">${ex.alt === 'odd' ? 'NEPÁRNY' : 'PÁRNY'} CYKLUS</span>` : ''}${ex.ss ? ` <span class="badge b-ss">SS ${ex.ss}</span>` : ''}</span>
           <span class="mute">${sets}×${ex.kind === 'bw' ? 'max' : ex.reps[0] + '–' + ex.reps[1]} · ${restRange(ex)}</span></div>
           ${best ? `<div class="mute">Odhad 1RM: ${fmt(Math.round(best * 2) / 2)} kg · minule: ${esc(L.lastText(S, ex.id))}</div>` : ''}</li>`;
       }).join('')}</ul></div>`;
@@ -275,11 +293,11 @@
     <div class="card"><h3>Cyklus</h3>
       <div class="mute">Ak treba, uprav číslo cyklu a odcvičené dni v aktuálnom cykle.</div>
       <div class="row" style="margin-top:10px"><span>Cyklus</span><input class="num" id="cycNum" inputmode="numeric" value="${S.cycle}"></div>
-      <div class="chips">${L.ORDER.map(id => `<button class="chip ${S.doneInCycle.includes(id) ? 'on' : ''}" data-act="toggle-done" data-day="${id}">${id}</button>`).join('')}</div>
+      <div class="chips">${L.ORDER.map(id => `<button class="chip ${S.doneInCycle.includes(id) ? 'on' : ''}" data-act="toggle-done" data-day="${id}">${lab(id)}</button>`).join('')}</div>
       <button class="btn sec" data-act="save-cycle">Uložiť cyklus</button></div>
     <div class="card"><h3>Pridať na plochu</h3><div class="mute">V Safari: Zdieľať → Pridať na plochu. Aplikácia potom beží na celej obrazovke a funguje aj offline.</div></div>
     <div class="card"><h3>Vymazať všetko</h3><button class="btn danger" data-act="reset">Vymazať všetky dáta</button></div>
-    <div class="mute" style="text-align:center">Denník FST-7 · v1.0</div>`;
+    <div class="mute" style="text-align:center">Denník FST-7 · v2.0 (T1 / Nohy / RR / T2)</div>`;
   }
 
   function exportData() {
@@ -331,7 +349,8 @@
           const nx = e.sets[+b.dataset.i + 1];
           if (nx && nx.w === '' && st.w !== '') nx.w = st.w;
           const isLast = +b.dataset.i === e.sets.length - 1;
-          startTimer(ex.rest, isLast ? `Pauza · ďalší cvik` : `${ex.name} · séria ${+b.dataset.i + 2}`);
+          if (ex.rest > 0) startTimer(ex.rest, isLast ? `Pauza · ďalší cvik` : `${ex.name} · séria ${+b.dataset.i + 2}`);
+          else stopTimer();
         } else { st.done = false; }
         save(); const y = window.scrollY; render(); window.scrollTo(0, y);
         break;

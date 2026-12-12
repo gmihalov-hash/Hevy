@@ -103,3 +103,4 @@ details.hist summary::-webkit-details-marker { display: none; }
 input.num { width: 70px; padding: 8px; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; text-align: center; }
 [hidden] { display: none !important; }
 ul.plain li > .mute:last-child { white-space: nowrap; }
+.b-ss { background: rgba(61,139,253,.16); color: var(--acc); }
