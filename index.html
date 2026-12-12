@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Denník FST-7</title>
+<meta name="theme-color" content="#0e0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FST-7">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-title" id="topTitle">Denník FST-7</div>
+  <div class="top-sub" id="topSub"></div>
+</header>
+
+<main id="view"></main>
+
+<div class="timer" id="timer" hidden>
+  <button class="tbtn" data-act="timer-minus" aria-label="Uber 15 sekúnd">−15</button>
+  <div class="tmid">
+    <div class="tlabel" id="timerLabel">Pauza</div>
+    <div class="tclock" id="timerClock">0:00</div>
+    <div class="tbar"><div id="timerBar"></div></div>
+  </div>
+  <button class="tbtn" data-act="timer-plus" aria-label="Pridaj 15 sekúnd">+15</button>
+  <button class="tbtn tskip" data-act="timer-stop" aria-label="Zrušiť pauzu">✕</button>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="home" class="on">Domov</button>
+  <button data-tab="workout">Tréning</button>
+  <button data-tab="history">História</button>
+  <button data-tab="plan">Plán</button>
+  <button data-tab="more">Viac</button>
+</nav>
+
+<script src="plan.js"></script>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
