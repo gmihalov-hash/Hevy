@@ -1,12 +1,11 @@
-# Denník FST-7
+# Tréningový denník
 
-Osobná PWA na zapisovanie 4-dňového FST-7 plánu (D1 Push, D2 Pull, D3 Nohy + core, D4 Horná časť).
+Osobná PWA na zapisovanie 5-dňového plánu: Ramená + ruky, Push, Pull, Nohy + core, Chrbát + hruď.
 
-- Zápis sérií (kg × opakovania), časovač pauzy so zvukom
-- Cykly D1–D4 namiesto kalendárnych týždňov, upozornenia na pravidlá voľných dní
-- Nábeh FST-7 5/6/7 sérií, 8. cyklus deload (bez FST-7, polovica sérií, −10 %)
-- Návrh váhy: silové cviky +2,5 kg za cyklus (hacken +5 kg), pod 5 opak. zopakovať, 2× po sebe −10 %; ostatné dvojitá progresia
-- História, odhad 1RM, export/import zálohy (JSON)
+- Rozcvička pred tréningom a rozcvičkové série pri cvikoch, váhy sa rátajú z pracovnej váhy. Do progresie a objemu sa nepočítajú
+- Rovný bench podľa 8-týždňovej tabuľky (cyklus = týždeň), nesplnené sa opakuje, 2× po sebe −5 %
+- Ostatné cviky: dvojitá progresia, 2× po sebe pod spodným počtom −5 %, sleduje sa zvlášť pre každý deň
+- Časovač pauzy so zvukom, história, odhad 1RM, export a import zálohy (JSON)
 - Dáta iba v telefóne (localStorage), funguje offline
 
-Plán sa upravuje v `plan.js`. Testy logiky: `node test/logic.test.js`.
+Plán sa upravuje v `plan.js` (pri zmene zvýš `version` a `VERSION` v `sw.js`). Testy: `node test/logic.test.js`.

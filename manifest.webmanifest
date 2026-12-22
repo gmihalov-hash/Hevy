@@ -1,7 +1,7 @@
 {
-  "name": "Denník FST-7",
-  "short_name": "FST-7",
-  "description": "Denník pre 4-dňový FST-7 plán: Push, Pull, Nohy, Horná časť",
+  "name": "Tréningový denník",
+  "short_name": "Tréning",
+  "description": "Denník pre 5-dňový silový plán s rozcvičkou a tabuľkou na bench",
   "lang": "sk",
   "start_url": "./",
   "scope": "./",
