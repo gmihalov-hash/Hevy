@@ -103,7 +103,7 @@
   }
 
   // ---------- Tréning ----------
-  const workW = e => { const st = e.sets.find(x => x.w !== ''); return st ? st.w : ''; };
+  const workW = e => { if (e.work !== '' && e.work != null) return e.work; const st = e.sets.find(x => x.w !== ''); return st ? st.w : ''; };
   function warmHtml(ex, e) {
     const ws = L.warmups(ex, workW(e));
     if (!ws.length) return '';
@@ -138,6 +138,7 @@
         ${prev ? `<div class="target">Minule: ${esc(prev)}</div>` : ''}
         ${ex.pair ? `<div class="target">Striedaj po sérii s cvikom ${esc(L.exIn(w.day, ex.pair).name)}.</div>` : ''}
         ${ex.tip ? `<div class="target">${esc(ex.tip)}</div>` : ''}
+        ${bw ? '' : `<label class="work"><span>Pracovná váha</span><input inputmode="decimal" data-work="${ex.id}" value="${esc(fmt(workW(e) === '' ? null : workW(e)))}" placeholder="kg"><span>kg</span></label>`}
         <div data-warmbox="${ex.id}">${warmHtml(ex, e)}</div>
         <table class="sets"><thead><tr><th>#</th>${bw ? '' : '<th>kg</th>'}<th>opak.</th><th></th></tr></thead><tbody>${rows}</tbody></table>
         ${ex.slot && P.benchJump && ex.slot === P.benchJump.slot && w.cycle === P.benchJump.from ? `<label class="toggle prep"><input type="checkbox" data-act="reserve2" data-ex="${ex.id}" ${e.reserve2 ? 'checked' : ''}> V poslednej sérii ostali 2 v zásobe</label>` : ''}
@@ -299,7 +300,7 @@
       <button class="btn sec" data-act="save-cycle">Uložiť cyklus</button></div>
     <div class="card"><h3>Pridať na plochu</h3><div class="mute">V Safari: Zdieľať → Pridať na plochu. Aplikácia potom beží na celej obrazovke a funguje aj offline.</div></div>
     <div class="card"><h3>Vymazať všetko</h3><button class="btn danger" data-act="reset">Vymazať všetky dáta</button></div>
-    <div class="mute" style="text-align:center">Tréningový denník · v3.0</div>`;
+    <div class="mute" style="text-align:center">Tréningový denník · v3.1</div>`;
   }
 
   function exportData() {
@@ -347,6 +348,7 @@
             return;
           }
           st.done = true;
+          if (e.work === '' && st.w !== '') e.work = st.w;
           // ďalšia séria zdedí váhu, ak je prázdna
           const nx = e.sets[+b.dataset.i + 1];
           if (nx && nx.w === '' && st.w !== '') nx.w = st.w;
@@ -428,7 +430,17 @@
     if (t.dataset.f && S.active) {
       const st = S.active.entries[t.dataset.ex].sets[+t.dataset.i];
       st[t.dataset.f] = t.dataset.f === 'w' ? num(t.value) : (parseInt(t.value, 10) || '');
-      if (t.dataset.f === 'w') document.querySelector(`[data-warmbox="${t.dataset.ex}"]`).innerHTML = warmHtml(L.exIn(S.active.day, t.dataset.ex), S.active.entries[t.dataset.ex]);
+      save();
+    } else if (t.dataset.work && S.active) {
+      // pracovná váha vyplní nehotové série a prepočíta rozcvičku
+      const id = t.dataset.work, e = S.active.entries[id];
+      e.work = num(t.value);
+      e.sets.forEach((st, i) => {
+        if (st.done) return;
+        st.w = e.work;
+        document.querySelector(`input[data-ex="${id}"][data-i="${i}"][data-f="w"]`).value = fmt(e.work === '' ? null : e.work);
+      });
+      document.querySelector(`[data-warmbox="${id}"]`).innerHTML = warmHtml(L.exIn(S.active.day, id), e);
       save();
     } else if (t.dataset.note && S.active) {
       S.active.entries[t.dataset.note].note = t.value; save();

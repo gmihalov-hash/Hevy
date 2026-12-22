@@ -122,3 +122,6 @@ table.bench { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 
 .bench tr.now td { background: rgba(61,139,253,.16); font-weight: 650; }
 .bench tr.sub td { padding-top: 0; color: var(--mute); font-size: 12px; }
 ul.plain.rules li { display: block; }
+.work { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-weight: 650; }
+.work span:first-child { flex: 1; }
+.work input { width: 110px; padding: 10px 6px; text-align: center; font-size: 18px; font-weight: 650; background: var(--card2); border: 1px solid var(--acc); border-radius: 10px; }

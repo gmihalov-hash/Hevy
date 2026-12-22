@@ -7,7 +7,7 @@
 //        rest = pauza po sérii, over = iba ak je pracovná váha vyššia, opt = voliteľná
 // pair = cvik, s ktorým sa série striedajú
 const PREP = ['Pás 3–5 min, svižná chôdza', '10–15 krúžení ramenami', '15 ťahov s gumou alebo ľahkou kladkou k tvári'];
-const LIGHT = r => [{ txt: 'ľahká', r }];
+const LIGHT = r => [{ pct: 0.5, r }]; // plán píše len „ľahká séria“, 50 % je zvolená hodnota
 const HALF = r => [{ pct: 0.5, r }];
 
 const PLAN = {
@@ -60,7 +60,7 @@ const PLAN = {
         { id: 'hack', name: 'Hacken drep', sets: 4, reps: [5, 8], rir: '1–2', rest: 180, restTxt: '3 min', kind: 'hyp', inc: 5,
           warm: [{ txt: 'prázdny stroj', r: 10 }, { pct: 0.5, r: 6 }, { pct: 0.7, r: 4 }, { pct: 0.85, r: 2 }] },
         { id: 'rdl', name: 'RDL', sets: 3, reps: [6, 10], rir: '2', rest: 180, restTxt: '3 min', kind: 'hyp', inc: 2.5,
-          warm: [{ txt: 'ľahká', r: 6 }, { txt: 'ľahká', r: 6, opt: true }] },
+          warm: [{ pct: 0.5, r: 6 }, { pct: 0.5, r: 6, opt: true }] },
         { id: 'legpress', name: 'Legpress', sets: 2, reps: [10, 12], rir: '1–2', rest: 120, restTxt: '2 min', kind: 'hyp', inc: 5 },
         { id: 'legext', name: 'Predkopávanie', sets: 3, reps: [10, 15], rir: '0–1', rest: 90, restTxt: '90 s', kind: 'hyp', inc: 2.5, warm: LIGHT(12) },
         { id: 'legcurl', name: 'Zakopávanie', sets: 3, reps: [10, 15], rir: '0–1', rest: 90, restTxt: '90 s', kind: 'hyp', inc: 2.5, warm: LIGHT(12) },

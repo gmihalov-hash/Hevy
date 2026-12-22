@@ -159,7 +159,7 @@ const Logic = (() => {
     for (const ex of d.ex) {
       const sg = suggest(s, ex, cycle, dayId);
       w.entries[ex.id] = {
-        exId: ex.id, note: '', target: sg, warm: {},
+        exId: ex.id, note: '', target: sg, warm: {}, work: sg.w != null ? sg.w : '',
         sets: Array.from({ length: sg.sets }, () => ({ w: sg.w != null ? sg.w : '', r: '', done: false })),
       };
     }
